@@ -9,3 +9,7 @@ next-env.d.ts
 
 # Unedited originals; only the processed .webp versions are published
 public/me/WhatsApp*
+
+# Launching page build output
+launching/dist/
+.wrangler/

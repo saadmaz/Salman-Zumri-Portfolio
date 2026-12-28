@@ -37,3 +37,14 @@ python tools/mascot/textures.py <folder>
 **Before launch:** set `site.url` to the real domain and `site.isPlaceholder` to `false`. While it is `true`, search engines are told not to index the site.
 
 The placeholder covers are drawn in HTML in `tools/covers/`; `npm run covers` renders them again and needs Chrome.
+
+## Launching page
+
+`launching/` is a standalone "launching soon" page for [salmanzumri.com](https://salmanzumri.com). It reuses the base styles and the walking crowd, and nothing else from the portfolio is published with it.
+
+```bash
+node launching/build.mjs
+npx wrangler deploy --config launching/wrangler.jsonc
+```
+
+It runs on Cloudflare as the `salman-zumri` Worker. The font is Archivo (SIL Open Font License).
