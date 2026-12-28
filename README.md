@@ -23,7 +23,16 @@ Apart from the photos, all projects, numbers and links are made up for now. Ever
 | Skills | `skills`; `icon` is a [simple-icons](https://simpleicons.org) export name |
 | Colours | Variables at the top of `src/styles/base.css` |
 
-Set either photo to `null` and the 3D character from `src/lib/figure.ts` takes its place.
+Set either photo to `null` and the 3D character takes its place.
+
+## The 3D character
+
+`public/mascot/` holds a modified avatar (`Male_Adult_17`) from the [Microsoft Rocketbox library](https://github.com/microsoft/Microsoft-Rocketbox), MIT licensed; keep `LICENSE.txt` next to it. The hair, glasses and posing are in `src/lib/figure.ts`. To change the clothes or skin, download the original files and run:
+
+```bash
+node tools/mascot/model.mjs <folder>
+python tools/mascot/textures.py <folder>
+```
 
 **Before launch:** set `site.url` to the real domain and `site.isPlaceholder` to `false`. While it is `true`, search engines are told not to index the site.
 
