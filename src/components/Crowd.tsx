@@ -1,65 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createCrowd } from "@/lib/crowd";
+import { mountCrowd } from "@/lib/crowd";
 
 /** A busy street walking past Salman, who stands still in the middle. */
 export function Crowd() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-
-    const crowd = createCrowd(ctx);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let request = 0;
-    let last = 0;
-    let visible = false;
-
-    const loop = (ms: number) => {
-      crowd.draw(ms / 1000, Math.min(0.05, (ms - last) / 1000));
-      last = ms;
-      request = requestAnimationFrame(loop);
-    };
-    const paint = () => {
-      const style = getComputedStyle(document.documentElement);
-      const read = (name: string) => style.getPropertyValue(name).trim();
-      crowd.paint({ bg: read("--bg"), line: read("--line"), accent: read("--accent") });
-      crowd.draw(last / 1000, 0);
-    };
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio, 1.5);
-      const { clientWidth: w, clientHeight: h } = canvas;
-      if (!w || !h) return;
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(h * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      crowd.resize(w, h);
-      crowd.draw(last / 1000, 0);
-    };
-    paint();
-    resize();
-
-    const size = new ResizeObserver(resize);
-    size.observe(canvas);
-    const theme = new MutationObserver(paint);
-    theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-    const visibility = new IntersectionObserver(([entry]) => {
-      if (still || visible === entry.isIntersecting) return;
-      visible = entry.isIntersecting;
-      cancelAnimationFrame(request);
-      if (visible) request = requestAnimationFrame(loop);
-    });
-    visibility.observe(canvas);
-
-    return () => {
-      size.disconnect();
-      theme.disconnect();
-      visibility.disconnect();
-      cancelAnimationFrame(request);
-    };
+    if (ref.current) return mountCrowd(ref.current);
   }, []);
 
   return (
