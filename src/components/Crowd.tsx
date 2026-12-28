@@ -110,16 +110,16 @@ export function Crowd() {
       <Lane looks={FRONT} className="lane-front" />
       <svg viewBox="0 0 160 316" className="standing">
         <path d="M52 292q-16 4-18 18h40v-18zM108 292q16 4 18 18H86v-18z" fill="var(--accent)" stroke="#111" strokeWidth="2.5" strokeLinejoin="round" />
-        <path d="M52 164L48 296H76L80 200L84 296H112L108 164Z" fill="#5f6a76" stroke="#111" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M52 164L48 296H76L80 200L84 296H112L108 164Z" fill="#3b5866" stroke="#111" strokeWidth="2.5" strokeLinejoin="round" />
         <path d="M32 156q-2 14 6 16t10-14zM128 156q2 14-6 16t-10-14z" fill="#94583a" stroke="#111" strokeWidth="2.5" />
-        <path d="M66 74Q40 80 36 104L30 158H50L50 186H110L110 158H130L124 104Q120 80 94 74Z" fill="#76828e" stroke="#111" strokeWidth="2.5" strokeLinejoin="round" />
-        <path d="M54 112L50 158M106 112L110 158M98 116h10" fill="none" stroke="#4a545e" strokeWidth="2" strokeLinecap="round" />
-        <path d="M66 74L80 138L94 74Z" fill="#f4f6f9" />
-        <path d="M76 80h8l-1.5 6 4.5 34-7 16-7-16 4.5-34z" fill="#1d3c8c" />
-        <path d="M66 73L56 90l6 6-3 5 21 38 21-38-3-5 6-6-10-17-14 62z" fill="#64707b" stroke="#111" strokeWidth="1.5" strokeLinejoin="round" />
-        <circle cx="80" cy="152" r="2" fill="#111" />
+        <path d="M66 74Q40 80 36 104L30 158H50L50 186H110L110 158H130L124 104Q120 80 94 74Z" fill="#3a3c43" stroke="#111" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M52 126L80 134L108 126L109 176H51Z" fill="#7b7d86" />
+        <path d="M51 108L80 116L109 108L108 126L80 134L52 126Z" fill="#191a1d" />
+        <path d="M52 112L80 120L108 112" fill="none" stroke="var(--accent)" strokeWidth="4" />
+        <path d="M54 112L50 158M106 112L110 158M31 152H50M110 152H129M51 178H109" fill="none" stroke="#191a1d" strokeWidth="2.5" strokeLinecap="round" />
         <path d="M71 58H89V74L80 82L71 74Z" fill="#824b30" />
-        <path d="M71 70L80 81L89 70L95 75L85 90L80 82L75 90L65 75Z" fill="#fff" stroke="#111" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d="M69 68Q58 74 60 84Q72 92 80 92Q88 92 100 84Q102 74 91 68Q90 78 80 80Q70 78 69 68Z" fill="#46484f" stroke="#111" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M80 92V186M72 90V108M88 90V108" stroke="#e9e9ec" strokeWidth="2" strokeLinecap="round" />
         <path d="M61 40q-6-2-5 4t6 6zM99 40q6-2 5 4t-6 6z" fill="#94583a" stroke="#111" strokeWidth="2" />
         <path d="M60 36Q60 16 80 16T100 36Q100 68 80 70Q60 68 60 36Z" fill="#94583a" stroke="#111" strokeWidth="2.5" />
         <path d="M61 46Q66 58 72 55Q80 51 88 55Q94 58 99 46Q98 69 80 70Q62 69 61 46Z" fill="#2c1a13" />
