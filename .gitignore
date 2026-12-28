@@ -6,3 +6,6 @@ out/
 next-env.d.ts
 .vercel/
 .DS_Store
+
+# Unedited originals; only the processed .webp versions are published
+public/me/WhatsApp*

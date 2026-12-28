@@ -1,5 +1,7 @@
+import Image from "next/image";
 import { site } from "@/data/site";
 import { HeroFigure } from "./HeroFigure";
+import { PointerTilt } from "./PointerTilt";
 import { Ribbon } from "./Ribbon";
 
 export function Hero() {
@@ -13,8 +15,13 @@ export function Hero() {
       </h1>
       <Ribbon />
       <div className="hero-figure">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {site.portrait ? <img src={site.portrait} alt={`${site.firstName} ${site.lastName}`} /> : <HeroFigure />}
+        {site.portrait ? (
+          <PointerTilt className="hero-photo">
+            <Image src={site.portrait} alt={`${site.firstName} ${site.lastName}`} width={1024} height={1024} sizes="(max-width: 820px) 118vw, 76vh" preload />
+          </PointerTilt>
+        ) : (
+          <HeroFigure />
+        )}
       </div>
       <svg className="hero-badge" viewBox="0 0 120 120" aria-hidden>
         <defs>

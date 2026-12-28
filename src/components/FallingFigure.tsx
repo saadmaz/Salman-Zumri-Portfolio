@@ -11,7 +11,7 @@ export function FallingFigure() {
 
   useStage(ref, ({ scene }) => {
     const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
-    camera.position.z = 5.1;
+    camera.position.z = 5.6;
     addLights(scene);
     const figure = createFigure();
     // Spin around the waist instead of the feet.
@@ -25,13 +25,13 @@ export function FallingFigure() {
     return {
       camera,
       resize: (width, height) => {
-        camera.position.z = Math.max(5.1, 2.5 / (width / height) + 1.6);
+        camera.position.z = Math.max(5.6, 2.5 / (width / height) + 1.6);
       },
       frame(time, delta) {
         const t = still ? 0 : time;
         scroll = damp(scroll, still ? 0 : window.scrollY, 6, delta);
         const turn = scroll * 0.0016;
-        body.rotation.set(Math.sin(turn * 1.3) * 0.55 - 0.15, turn * 1.5, Math.sin(turn) * 0.75);
+        body.rotation.set(Math.sin(turn * 1.3) * 0.55 - 0.15, Math.sin(turn * 1.5) * 1.2, Math.sin(turn) * 0.75);
         body.position.set(Math.sin(t * 0.8) * 0.04, Math.sin(t * 1.3) * 0.06, 0);
 
         const flap = Math.sin(t * 5) * 0.12;
@@ -44,6 +44,7 @@ export function FallingFigure() {
         figure.legL.joint.rotation.x = 1.35 - flap;
         figure.legR.joint.rotation.x = 0.7 + flap;
         figure.head.rotation.set(-0.15, Math.sin(t * 0.9) * 0.25, 0);
+        figure.update();
       },
     };
   });

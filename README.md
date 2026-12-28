@@ -11,19 +11,28 @@ npm run typecheck
 
 ## Replacing the placeholder content
 
-All names, projects, numbers and links are made up for now. Everything lives in `src/data/site.ts`.
+Apart from the photos, all projects, numbers and links are made up for now. Everything lives in `src/data/site.ts`.
 
 | What | Where |
 | --- | --- |
 | Tagline, bio, email, social links | `src/data/site.ts` |
-| Hero photo | Put a transparent image in `public/me/` and set `site.portrait` |
-| About photo | Same, with `site.aboutPhoto` |
+| Hero photo | `public/me/hero.webp`, a square cutout with a transparent background (`site.portrait`) |
+| About photo | `public/me/about.webp`, 4:5 (`site.aboutPhoto`) |
 | Projects | `projects` in `src/data/site.ts`; each one gets a page at `/work/<slug>` |
 | Project covers | 1600 x 1000 images in `public/work/` |
 | Skills | `skills`; `icon` is a [simple-icons](https://simpleicons.org) export name |
 | Colours | Variables at the top of `src/styles/base.css` |
 
-Until a photo is set, a 3D character built in `src/lib/figure.ts` takes its place.
+Set either photo to `null` and the 3D character takes its place.
+
+## The 3D character
+
+`public/mascot/` holds a modified avatar (`Male_Adult_17`) from the [Microsoft Rocketbox library](https://github.com/microsoft/Microsoft-Rocketbox), MIT licensed; keep `LICENSE.txt` next to it. The hair, glasses and posing are in `src/lib/figure.ts`. To change the clothes or skin, download the original files and run:
+
+```bash
+node tools/mascot/model.mjs <folder>
+python tools/mascot/textures.py <folder>
+```
 
 **Before launch:** set `site.url` to the real domain and `site.isPlaceholder` to `false`. While it is `true`, search engines are told not to index the site.
 

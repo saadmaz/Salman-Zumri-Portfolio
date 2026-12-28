@@ -14,10 +14,10 @@ export const site = {
     "Portfolio of Salman Zumri, a developer and designer building interfaces, 3D and web products.",
   ribbon: ["Interfaces", "3D & motion", "Product design", "Web engineering"],
   badge: "Designer • Developer • Problem solver • ",
-  /** Set to an image in /public (e.g. "/me/portrait.webp", transparent background) to replace the 3D character in the hero. */
-  portrait: null as string | null,
-  /** Same as `portrait`, full length, for the About section. */
-  aboutPhoto: null as string | null,
+  /** Square cutout with a transparent background. Set to null to show the 3D character instead. */
+  portrait: "/me/hero.webp" as string | null,
+  /** 4:5 photo, shown in a frame. Set to null to show the 3D character instead. */
+  aboutPhoto: "/me/about.webp" as string | null,
   email: "hello@example.com",
 };
 
@@ -185,9 +185,9 @@ export const sharing = {
     { value: 20, label: "Posts" },
   ],
   clips: [
-    { title: "Layouts that breathe", text: "Spacing, rhythm, hierarchy", href: "https://www.instagram.com", colors: ["#ff7a45", "#7a1f3d"] },
-    { title: "Motion with a reason", text: "Easing, timing, restraint", href: "https://www.instagram.com", colors: ["#4b6bff", "#141a4a"] },
-    { title: "Ship it small", text: "Scope, feedback, iteration", href: "https://www.instagram.com", colors: ["#27b38a", "#0b3a3a"] },
+    { title: "Layouts that breathe", text: "Spacing, rhythm, hierarchy", href: "https://www.instagram.com", photo: "/me/speaking-1.webp", colors: ["#ff7a45", "#7a1f3d"] },
+    { title: "Motion with a reason", text: "Easing, timing, restraint", href: "https://www.instagram.com", photo: "/me/speaking-2.webp", colors: ["#4b6bff", "#141a4a"] },
+    { title: "Ship it small", text: "Scope, feedback, iteration", href: "https://www.instagram.com", photo: "/me/speaking-3.webp", colors: ["#27b38a", "#0b3a3a"] },
   ],
 };
 
