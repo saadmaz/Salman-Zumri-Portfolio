@@ -1,0 +1,5 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1600px; height: 1000px; overflow: hidden; position: relative; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+.bar { position: absolute; top: 44px; left: 60px; right: 60px; display: flex; justify-content: space-between; align-items: center; font-size: 26px; font-weight: 600; z-index: 3; }
+.bar nav { display: flex; gap: 40px; font-weight: 500; }
+svg.fill { position: absolute; inset: 0; }
