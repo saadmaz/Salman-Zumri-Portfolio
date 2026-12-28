@@ -40,8 +40,8 @@ export function AboutFigure() {
         figure.armL.root.rotation.set(-0.35 - swing * 0.15, 0.35, -0.12);
         figure.armL.joint.rotation.x = -1.55;
         figure.root.position.y = Math.abs(Math.sin(phase)) * 0.02 * stride;
-        figure.torso.scale.y = 1 + Math.sin(time * 1.6) * 0.004;
         figure.head.rotation.set(0.02, Math.sin(time * 0.5) * 0.3, 0);
+        figure.update();
       },
     };
   });

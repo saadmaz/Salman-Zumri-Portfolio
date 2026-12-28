@@ -1,249 +1,258 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-type Limb = { root: THREE.Group; joint: THREE.Group };
+type Limb = { root: THREE.Object3D; joint: THREE.Object3D };
 
+/**
+ * Handles for posing the character. They are plain objects whose axes line up with the
+ * character (x to its left, y up, z forward) with the arms and legs hanging straight down.
+ * Negative x rotation swings a limb forward, knees bend with positive x, elbows with negative x.
+ * Call `update` after changing them to pass the pose on to the skeleton.
+ */
 export type Figure = {
   root: THREE.Group;
-  torso: THREE.Group;
-  head: THREE.Group;
+  torso: THREE.Object3D;
+  head: THREE.Object3D;
   armL: Limb;
   armR: Limb;
   legL: Limb;
   legR: Limb;
+  update: () => void;
 };
 
-const COLORS = {
-  suit: "#6f7a86",
-  lapel: "#5f6a76",
-  shirt: "#f4f6f9",
-  tie: "#1d3c8c",
-  skin: "#94583a",
-  beard: "#2c1a13",
-  hair: "#100d0d",
-  frame: "#0b0b0d",
-  shoe: "#c8ff2e",
-  sole: "#f4f4ee",
-  lip: "#b0685a",
-};
+const FOLDER = "/mascot";
+const DOWN = new THREE.Vector3(0, -1, 0);
 
-const material = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
+const COLORS = { frame: "#0b0b0d", cup: "#f4f4ee", lid: "#c8ff2e" };
 
-function add(
-  parent: THREE.Object3D,
-  geometry: THREE.BufferGeometry,
-  mat: THREE.Material,
-  position: [number, number, number] = [0, 0, 0],
-  scale: [number, number, number] = [1, 1, 1],
-) {
-  const mesh = new THREE.Mesh(geometry, mat);
-  mesh.position.set(...position);
-  mesh.scale.set(...scale);
-  parent.add(mesh);
-  return mesh;
+// Joint positions of the model in metres, so poses can be set before it has loaded.
+const JOINTS = {
+  chest: [0, 1.168, -0.009],
+  head: [0, 1.587, 0.008],
+  shoulder: [0.21, 1.428, -0.025],
+  hip: [0.088, 0.895, 0],
+  upperArm: 0.286,
+  thigh: 0.399,
+} as const;
+
+function handle(parent: THREE.Object3D, x: number, y: number, z: number) {
+  const object = new THREE.Object3D();
+  object.position.set(x, y, z);
+  parent.add(object);
+  return object;
 }
 
-const { smoothstep } = THREE.MathUtils;
-
-/** Jacket outline as [radius, height], turned around the y axis and flattened to DEPTH. */
-const JACKET = new THREE.SplineCurve(
-  [
-    [0, -0.08], [0.19, -0.08], [0.212, -0.06], [0.205, 0.05], [0.202, 0.15], [0.222, 0.32],
-    [0.208, 0.45], [0.15, 0.545], [0.08, 0.58], [0, 0.585],
-  ].map(([x, y]) => new THREE.Vector2(x, y)),
-)
-  .getPoints(60)
-  .map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
-const DEPTH = 0.74;
-
-function jacketFront(x: number, y: number) {
-  const i = Math.max(1, JACKET.findIndex((p, n) => n > 12 && p.y >= y));
-  const [low, high] = [JACKET[i - 1], JACKET[i]];
-  const radius = THREE.MathUtils.mapLinear(y, low.y, high.y, low.x, high.x);
-  return DEPTH * Math.sqrt(Math.max(0, radius * radius - x * x));
-}
-
-/** Cloth lying on the chest between two edges, each given as x for a height. `lift` keeps layers apart. */
-function chestPatch(from: number, to: number, left: (y: number) => number, right: (y: number) => number, lift: number) {
-  const geometry = new THREE.PlaneGeometry(1, 1, 10, 28);
-  const position = geometry.attributes.position;
-  for (let i = 0; i < position.count; i++) {
-    const y = THREE.MathUtils.lerp(from, to, position.getY(i) + 0.5);
-    const x = THREE.MathUtils.lerp(left(y), right(y), position.getX(i) + 0.5);
-    position.setXYZ(i, x, y, jacketFront(x, y) + lift);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-/** Short beard and moustache, painted into vertex colours. Coordinates are relative to the head group. */
-function paintBeard(geometry: THREE.BufferGeometry, offset: THREE.Vector3, scale: THREE.Vector3) {
-  const position = geometry.attributes.position;
-  const skin = new THREE.Color(COLORS.skin);
-  const beard = new THREE.Color(COLORS.beard);
-  const colors = new Float32Array(position.count * 3);
-  const point = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    point.fromBufferAttribute(position, i).multiply(scale).add(offset);
-    const side = Math.abs(point.x);
-    const edge = 0.101 + 0.066 * smoothstep(side, 0.062, 0.114);
-    const jaw = (1 - smoothstep(point.y, edge - 0.012, edge + 0.01)) * smoothstep(point.z, -0.045, -0.015);
-    const moustache =
-      smoothstep(point.y, 0.134, 0.139) * (1 - smoothstep(point.y, 0.147, 0.153)) *
-      (1 - smoothstep(side, 0.03, 0.042)) * smoothstep(point.z, 0.05, 0.08);
-    skin.clone().lerp(beard, Math.max(jaw * 0.74, moustache * 0.6)).toArray(colors, i * 3);
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  return geometry;
-}
-
-/** Short sides with a fuller, side-swept top: a unit sphere pushed out where hair grows and tucked under the skin elsewhere. */
-function hairGeometry() {
-  const geometry = new THREE.SphereGeometry(1, 160, 120);
-  const position = geometry.attributes.position;
-  const p = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    p.fromBufferAttribute(position, i);
-    const hairline = p.z > 0 ? 0.64 * smoothstep(p.z, 0.2, 0.62) : -0.5 * smoothstep(-p.z, 0, 0.6);
-    const grows = smoothstep(p.y, hairline - 0.03, hairline + 0.07);
-    const top = smoothstep(p.y, 0.42, 0.85);
-    const quiff = smoothstep(p.z, -0.1, 0.65) * smoothstep(p.y, 0.5, 0.75);
-    const strands = Math.sin(p.x * 26 + p.z * 13 + Math.sin(p.z * 9) * 1.2) * 0.016 * (top + quiff * 0.6);
-    const thickness = 0.035 + top * 0.19 + quiff * (0.16 + p.x * 0.12) + strands;
-    p.multiplyScalar(0.95 + grows * (0.05 + thickness));
-    position.setXYZ(i, p.x, p.y, p.z);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function roundedRect(path: THREE.Path, w: number, h: number, r: number) {
+function roundedRect<T extends THREE.Path>(path: T, w: number, h: number, r: number) {
   path.moveTo(-w / 2 + r, -h / 2);
   path.lineTo(w / 2 - r, -h / 2).quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
   path.lineTo(w / 2, h / 2 - r).quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
   path.lineTo(-w / 2 + r, h / 2).quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
   path.lineTo(-w / 2, -h / 2 + r).quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  return path;
 }
 
-function glassesRim() {
-  const rim = new THREE.Shape();
-  roundedRect(rim, 0.096, 0.07, 0.02);
-  const hole = new THREE.Path();
-  roundedRect(hole, 0.08, 0.055, 0.016);
-  rim.holes.push(hole);
-  return new THREE.ExtrudeGeometry(rim, { depth: 0.008, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2 });
-}
-
-/**
- * A cartoon Salman built from primitives, about 1.85 units tall with its feet at y = 0.
- * Limbs hang along -y. Negative x rotation swings one forward, knees bend with positive x
- * and elbows with negative x.
- */
-export function createFigure({ cup = false } = {}): Figure {
-  const suit = material(COLORS.suit, 0.9);
-  const lapel = material(COLORS.lapel, 0.9);
-  const shirt = material(COLORS.shirt, 0.8);
-  const tie = material(COLORS.tie, 0.5);
-  const skin = material(COLORS.skin, 0.6);
-  const face = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
-  const hair = material(COLORS.hair, 0.55);
-  const frame = material(COLORS.frame, 0.25);
-  const shoe = material(COLORS.shoe, 0.55);
-  const sole = material(COLORS.sole, 0.7);
-  const lip = material(COLORS.lip, 0.7);
-
-  const root = new THREE.Group();
-
-  // Jacket, shirt and tie
-  const torso = new THREE.Group();
-  torso.position.y = 0.88;
-  root.add(torso);
-  add(torso, new THREE.LatheGeometry(JACKET, 48), suit, [0, 0, 0], [1, 1, DEPTH]);
-  const opening = (y: number) => 0.078 * smoothstep(y, 0.12, 0.6) + (y - 0.2) * 0.06;
-  const lapelWidth = (y: number) => 0.058 * smoothstep(y, 0.19, 0.4) * (1 - 0.45 * smoothstep(y, 0.46, 0.56));
-  const tieWidth = (y: number) => THREE.MathUtils.mapLinear(y, 0.2, 0.52, 0.031, 0.014);
-  add(torso, chestPatch(0.2, 0.565, (y) => -opening(y), opening, 0.003), shirt);
-  add(torso, chestPatch(0.2, 0.52, (y) => -Math.min(tieWidth(y), opening(y)), (y) => Math.min(tieWidth(y), opening(y)), 0.008), tie);
-  add(torso, new THREE.SphereGeometry(0.02, 20, 16), tie, [0, 0.53, jacketFront(0, 0.53) + 0.004], [1, 0.9, 0.7]);
-  add(torso, chestPatch(0.19, 0.555, opening, (y) => opening(y) + lapelWidth(y), 0.012), lapel);
-  add(torso, chestPatch(0.19, 0.555, (y) => -opening(y) - lapelWidth(y), (y) => -opening(y), 0.012), lapel);
-  add(torso, chestPatch(0.345, 0.357, () => 0.115, () => 0.17, 0.006), lapel);
-  for (const y of [0.165, 0.08]) add(torso, new THREE.SphereGeometry(0.01, 12, 8), frame, [0, y, jacketFront(0, y)], [1, 1, 0.5]);
-  const collar = add(torso, new THREE.TorusGeometry(0.064, 0.013, 16, 40), shirt, [0, 0.585, 0]);
-  collar.rotation.x = Math.PI / 2 + 0.2;
-
-  // Head
-  const head = new THREE.Group();
-  head.position.y = 0.6;
-  torso.add(head);
-  const skull = { offset: new THREE.Vector3(0, 0.185, 0), scale: new THREE.Vector3(0.12, 0.146, 0.127) };
-  const jaw = { offset: new THREE.Vector3(0, 0.108, 0.022), scale: new THREE.Vector3(0.085, 0.07, 0.083) };
-  add(head, new THREE.CylinderGeometry(0.055, 0.062, 0.14, 24), skin, [0, 0.02, 0]);
-  for (const { offset, scale } of [skull, jaw]) {
-    add(head, paintBeard(new THREE.SphereGeometry(1, 128, 96), offset, scale), face, offset.toArray(), scale.toArray());
-  }
-  add(head, hairGeometry(), hair, skull.offset.toArray(), skull.scale.toArray());
-  add(head, new THREE.SphereGeometry(0.02, 16, 12), skin, [0, 0.168, 0.131], [0.95, 1.2, 1]);
-  const mouth = add(head, new THREE.TorusGeometry(0.031, 0.0055, 8, 24, Math.PI * 0.6), lip, [0, 0.149, 0.1155]);
-  mouth.rotation.z = Math.PI * 1.2;
-
-  const rim = glassesRim();
-  const white = material("#f6f3ee", 0.4);
+/** Rectangular black glasses, positioned relative to the head joint. */
+function createGlasses() {
+  const material = new THREE.MeshStandardMaterial({ color: COLORS.frame, roughness: 0.25 });
+  const glasses = new THREE.Group();
+  const shape = roundedRect(new THREE.Shape(), 0.059, 0.041, 0.011);
+  shape.holes.push(roundedRect(new THREE.Path(), 0.052, 0.034, 0.009));
+  const rim = new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, bevelSegments: 2 });
   for (const side of [-1, 1]) {
-    add(head, new THREE.SphereGeometry(0.026, 16, 12), skin, [side * 0.121, 0.175, -0.005], [0.5, 1.2, 0.85]);
-    add(head, new THREE.SphereGeometry(0.017, 20, 16), white, [side * 0.047, 0.194, 0.106], [1.15, 0.72, 0.7]);
-    add(head, new THREE.SphereGeometry(0.0085, 16, 12), frame, [side * 0.046, 0.194, 0.1165], [1, 1, 0.5]);
-    const glass = add(head, rim, frame, [side * 0.053, 0.194, 0.128]);
-    glass.rotation.y = side * 0.16;
-    add(head, new THREE.BoxGeometry(0.006, 0.01, 0.13), frame, [side * 0.112, 0.206, 0.06]);
-    const brow = add(head, new THREE.CapsuleGeometry(0.0055, 0.04, 6, 12), hair, [side * 0.05, 0.238, 0.114]);
-    brow.rotation.set(0, side * 0.35, Math.PI / 2 + side * 0.08);
+    const front = new THREE.Mesh(rim, material);
+    front.position.set(side * 0.0355, 0.097, 0.11);
+    front.rotation.y = side * 0.2;
+    const temple = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.005, 0.108), material);
+    temple.position.set(side * 0.0735, 0.106, 0.05);
+    temple.rotation.y = side * -0.13;
+    glasses.add(front, temple);
   }
-  add(head, new THREE.BoxGeometry(0.02, 0.008, 0.008), frame, [0, 0.203, 0.136]);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.004, 0.004), material);
+  bridge.position.set(0, 0.103, 0.1175);
+  glasses.add(bridge);
+  return glasses;
+}
 
-  const limb = (parent: THREE.Object3D, x: number, y: number, radius: number, upper: number, lower: number): Limb => {
-    const group = new THREE.Group();
-    group.position.set(x, y, 0);
-    parent.add(group);
-    add(group, new THREE.CapsuleGeometry(radius, upper, 8, 24), suit, [0, -upper / 2, 0]);
-    const joint = new THREE.Group();
-    joint.position.y = -upper;
-    group.add(joint);
-    add(joint, new THREE.CapsuleGeometry(radius * 0.92, lower, 8, 24), suit, [0, -lower / 2, 0]);
-    return { root: group, joint };
+/** Light and dark streaks running from the forehead to the neck. */
+function strandTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#4a4340";
+  ctx.fillRect(0, 0, 512, 512);
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) {
+    const x = random() * 512;
+    const y = random() * 512;
+    const length = 40 + random() * 150;
+    const shade = Math.round(20 + random() ** 2 * 190);
+    ctx.strokeStyle = `rgb(${shade} ${shade * 0.93} ${shade * 0.88} / 0.5)`;
+    ctx.lineWidth = 0.5 + random() * 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + length / 2, y + (random() - 0.5) * 12, x + length, y + (random() - 0.5) * 8);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.repeat.x = 2;
+  return texture;
+}
+
+/** Short sides and a fuller, swept-back top, closing the scalp the model has under its removed cap. */
+function createHair() {
+  const { smoothstep } = THREE.MathUtils;
+  const geometry = new THREE.SphereGeometry(1, 128, 128);
+  const position = geometry.attributes.position;
+  const p = new THREE.Vector3();
+  const skull = { center: new THREE.Vector3(0, 0.105, 0.01), radius: new THREE.Vector3(0.084, 0.106, 0.096) };
+  for (let i = 0; i < position.count; i++) {
+    // Turn the sphere's poles to the sides so the texture runs front to back.
+    p.set(position.getY(i), position.getZ(i), position.getX(i));
+    const y = skull.center.y + p.y * skull.radius.y;
+    const z = skull.center.z + p.z * skull.radius.z;
+    // The opening is a tilted plane, high at the forehead and low at the neck.
+    const above = y - (0.106 + 0.625 * z);
+    const grows = smoothstep(above, -0.014, 0.004);
+    const top = smoothstep(p.y, 0.45, 0.9);
+    const front = smoothstep(p.z, 0, 0.7) * smoothstep(above, 0.0, 0.03);
+    const clumps = Math.sin(p.x * 21 + Math.sin(p.z * 5) * 1.4) + 0.6 * Math.sin(p.x * 47 + p.z * 6);
+    const volume = 0.05 + top * 0.1 + front * (0.12 + p.x * 0.07) + clumps * 0.011 * smoothstep(p.y, 0.3, 0.7);
+    p.multiplyScalar(0.8 + grows * (0.2 + volume)).multiply(skull.radius).add(skull.center);
+    position.setXYZ(i, p.x, p.y, p.z);
+  }
+  geometry.computeVertexNormals();
+  const strands = strandTexture();
+  return new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ color: "#2b2422", map: strands, bumpMap: strands, bumpScale: 1.2, roughness: 0.5 }),
+  );
+}
+
+function createCup() {
+  const cup = new THREE.Group();
+  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.12, 24), new THREE.MeshStandardMaterial({ color: COLORS.cup, roughness: 0.7 }));
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.016, 24), new THREE.MeshStandardMaterial({ color: COLORS.lid, roughness: 0.5 }));
+  lid.position.y = 0.066;
+  cup.add(paper, lid);
+  return cup;
+}
+
+async function loadModel(root: THREE.Group) {
+  const textures = new THREE.TextureLoader();
+  const material = async (name: string, roughness: number) => {
+    const [map, normalMap] = await Promise.all([
+      textures.loadAsync(`${FOLDER}/${name}.webp`),
+      textures.loadAsync(`${FOLDER}/${name}-normal.webp`),
+    ]);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    return new THREE.MeshStandardMaterial({ map, normalMap, roughness });
   };
+  const [gltf, body, head] = await Promise.all([
+    new GLTFLoader().loadAsync(`${FOLDER}/salman.glb`),
+    material("body", 0.85),
+    material("head", 0.62),
+  ]);
+  gltf.scene.scale.setScalar(0.01);
+  gltf.scene.traverse((object) => {
+    if (!(object instanceof THREE.SkinnedMesh)) return;
+    object.material = object.material.name === "body" ? body : head;
+    // Poses move far outside the rest-pose bounds that culling relies on.
+    object.frustumCulled = false;
+  });
+  root.add(gltf.scene);
+  return gltf.scene;
+}
 
-  const arm = (side: number) => {
-    const result = limb(torso, side * 0.205, 0.45, 0.078, 0.24, 0.17);
-    result.root.rotation.z = side * 0.14;
-    const cuff = add(result.joint, new THREE.TorusGeometry(0.046, 0.014, 12, 24), shirt, [0, -0.232, 0]);
-    cuff.rotation.x = Math.PI / 2;
-    add(result.joint, new THREE.SphereGeometry(0.05, 24, 16), skin, [0, -0.275, 0.004], [0.8, 1.15, 0.95]);
-    return result;
+export function createFigure({ cup = false } = {}): Figure {
+  const root = new THREE.Group();
+  const torso = handle(root, ...JOINTS.chest);
+  const inChest = (x: number, y: number, z: number) => [x, y - JOINTS.chest[1], z - JOINTS.chest[2]] as const;
+
+  const head = handle(torso, ...inChest(...JOINTS.head));
+  head.add(createGlasses(), createHair());
+
+  const arm = (side: number): Limb => {
+    const [x, y, z] = inChest(...JOINTS.shoulder);
+    const upper = handle(torso, side * x, y, z);
+    upper.rotation.z = side * 0.14;
+    return { root: upper, joint: handle(upper, 0, -JOINTS.upperArm, 0) };
   };
-
-  const leg = (side: number) => {
-    const result = limb(root, side * 0.102, 0.86, 0.106, 0.36, 0.31);
-    add(result.joint, new THREE.SphereGeometry(0.1, 32, 20), shoe, [0, -0.425, 0.055], [0.78, 0.62, 1.45]);
-    add(result.joint, new RoundedBoxGeometry(0.165, 0.045, 0.31, 4, 0.022), sole, [0, -0.475, 0.055]);
-    return result;
+  const leg = (side: number): Limb => {
+    const [x, y, z] = JOINTS.hip;
+    const upper = handle(root, side * x, y, z);
+    return { root: upper, joint: handle(upper, 0, -JOINTS.thigh, 0) };
   };
-
   const armL = arm(-1);
   const armR = arm(1);
   const legL = leg(-1);
   const legR = leg(1);
 
   if (cup) {
-    const mug = new THREE.Group();
-    mug.position.set(0, -0.29, 0.065);
+    const mug = createCup();
+    mug.position.set(0, -0.35, 0.06);
     mug.rotation.x = Math.PI / 2 + 0.15;
     armL.joint.add(mug);
-    add(mug, new THREE.CylinderGeometry(0.04, 0.03, 0.12, 24), sole);
-    add(mug, new THREE.CylinderGeometry(0.043, 0.043, 0.016, 24), shoe, [0, 0.066, 0]);
   }
 
-  return { root, torso, head, armL, armR, legL, legR };
+  type Link = { bone: THREE.Object3D; control: THREE.Object3D; neutral: THREE.Quaternion };
+  let links: Link[] = [];
+  let model: THREE.Object3D | null = null;
+
+  /** Reads the rest pose once, straightening each limb so it points down like its handle. */
+  const connect = (scene: THREE.Object3D) => {
+    root.updateWorldMatrix(true, true);
+    const toRoot = root.matrixWorld.clone().invert();
+    const position = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()).applyMatrix4(toRoot);
+    const rootTurn = root.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const bone = (name: string) => scene.getObjectByName(`Bip01_${name}`)!;
+
+    const link = (name: string, control: THREE.Object3D, next?: string): Link => {
+      const target = bone(name);
+      const neutral = rootTurn.clone().multiply(target.getWorldQuaternion(new THREE.Quaternion()));
+      if (next) {
+        const direction = position(bone(next)).sub(position(target)).normalize();
+        neutral.premultiply(new THREE.Quaternion().setFromUnitVectors(direction, DOWN));
+      }
+      return { bone: target, control, neutral };
+    };
+    // Parents first: `update` relies on it. The model's own right is the viewer's left, at negative x.
+    links = [
+      link("Spine1", torso),
+      link("Head", head),
+      link("R_UpperArm", armL.root, "R_Forearm"),
+      link("R_Forearm", armL.joint, "R_Hand"),
+      link("L_UpperArm", armR.root, "L_Forearm"),
+      link("L_Forearm", armR.joint, "L_Hand"),
+      link("R_Thigh", legL.root, "R_Calf"),
+      link("R_Calf", legL.joint, "R_Foot"),
+      link("L_Thigh", legR.root, "L_Calf"),
+      link("L_Calf", legR.joint, "L_Foot"),
+    ];
+    model = scene;
+  };
+
+  const parentTurn = new THREE.Quaternion();
+  const update = () => {
+    if (!model) return;
+    root.updateWorldMatrix(true, true);
+    for (const { bone, control, neutral } of links) {
+      bone.parent!.updateWorldMatrix(true, false);
+      bone.parent!.getWorldQuaternion(parentTurn).invert();
+      control.getWorldQuaternion(bone.quaternion).multiply(neutral).premultiply(parentTurn);
+    }
+  };
+
+  loadModel(root).then(connect, (error) => {
+    // Without the model there is nothing worth showing, including the glasses.
+    root.visible = false;
+    console.error("The mascot could not be loaded", error);
+  });
+
+  return { root, torso, head, armL, armR, legL, legR, update };
 }
 
 export function addLights(scene: THREE.Scene) {

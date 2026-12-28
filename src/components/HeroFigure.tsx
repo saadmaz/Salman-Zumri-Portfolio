@@ -33,7 +33,9 @@ export function HeroFigure() {
         look.y = damp(look.y, pointer.y, 5, delta);
         figure.head.rotation.set(look.y * 0.32 - 0.04, look.x * 0.75, look.x * -0.06);
         figure.torso.rotation.y = look.x * 0.22;
-        figure.torso.scale.y = 1 + Math.sin(time * 1.6) * 0.004;
+        figure.armL.root.rotation.z = -0.14 - Math.sin(time * 1.6) * 0.012;
+        figure.armR.root.rotation.z = 0.14 + Math.sin(time * 1.6) * 0.012;
+        figure.update();
       },
       dispose: () => window.removeEventListener("pointermove", onMove),
     };
