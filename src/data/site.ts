@@ -200,4 +200,4 @@ export const socials: { name: string; handle: string; href: string; icon: Social
   { name: "Instagram", handle: "@username", href: "https://www.instagram.com", icon: "instagram" },
 ];
 
-export const footer = { headline: ["Everyone's going somewhere.", "Glad you stopped here."] };
+export const footer = { headline: ["Thanks for", "stopping by."] };
