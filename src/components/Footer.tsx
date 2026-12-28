@@ -1,5 +1,5 @@
-import { footer, nav, site } from "@/data/site";
-import { Crowd } from "./Crowd";
+import { footer, site, socials } from "@/data/site";
+import { FooterFigure } from "./FooterFigure";
 import { RollText } from "./RollText";
 
 export function Footer() {
@@ -7,17 +7,20 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-top">
         <p className="wide">{footer.headline.map((line) => <span key={line}>{line}</span>)}</p>
-        <nav aria-label="Footer">
-          {[...nav, { label: "Contact", href: "#contact" }].map(({ label, href }) => (
-            <a key={href} href={href} className="roll-host"><RollText>{label}</RollText></a>
+        <nav aria-label="Social profiles">
+          {socials.map(({ name, href }) => (
+            <a key={name} href={href} className="roll-host" target="_blank" rel="noreferrer"><RollText>{name}</RollText> ↗</a>
           ))}
-          <a href="#top" className="pill pill-accent roll-host"><RollText>Back to top</RollText> ↑</a>
         </nav>
       </div>
-      <Crowd />
-      <div className="footer-bottom caps">
+      <div className="footer-name" aria-hidden>
+        <span>{site.firstName}</span>
+        <FooterFigure />
+        <span>{site.lastName}</span>
+      </div>
+      <div className="footer-bottom">
         <span>© 2026 {site.firstName} {site.lastName}</span>
-        <span>{site.tagline.join(" ").replace(/\.$/, "")}</span>
+        <a href="#top" className="roll-host"><RollText>Back to top</RollText> ↑</a>
       </div>
     </footer>
   );
