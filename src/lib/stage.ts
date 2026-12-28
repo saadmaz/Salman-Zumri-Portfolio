@@ -51,7 +51,7 @@ export function useStage(ref: RefObject<HTMLCanvasElement | null>, setup: (stage
         failed = true;
         return;
       }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       current = initial.current({ canvas, renderer, scene });
       resize();
     };
@@ -64,18 +64,27 @@ export function useStage(ref: RefObject<HTMLCanvasElement | null>, setup: (stage
       renderer.render(scene, current.camera);
     };
 
-    const visibility = new IntersectionObserver(
+    let visible = false;
+    const play = () => renderer?.setAnimationLoop(visible ? loop : null);
+    const approach = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !renderer && !failed) start();
-        renderer?.setAnimationLoop(entry.isIntersecting ? loop : null);
+        if (!entry.isIntersecting || renderer || failed) return;
+        start();
+        play();
       },
-      { rootMargin: "25%" },
+      { rootMargin: "50%" },
     );
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      play();
+    });
     const size = new ResizeObserver(resize);
+    approach.observe(canvas);
     visibility.observe(canvas);
     size.observe(canvas);
 
     return () => {
+      approach.disconnect();
       visibility.disconnect();
       size.disconnect();
       renderer?.setAnimationLoop(null);
@@ -83,7 +92,10 @@ export function useStage(ref: RefObject<HTMLCanvasElement | null>, setup: (stage
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         object.geometry.dispose();
-        for (const material of [object.material].flat()) material.dispose();
+        for (const material of [object.material].flat()) {
+          for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
+          material.dispose();
+        }
       });
       renderer?.dispose();
     };
