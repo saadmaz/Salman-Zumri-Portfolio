@@ -254,8 +254,20 @@ function drawPerson(ctx: CanvasRenderingContext2D, shapes: Shapes, colors: Color
       const ground = 316 - lift;
       strokeLine([x, y], [186, ground - 52]);
       const trot = Math.sin(phase * 2) * 7;
-      for (const [hip, step] of [[158, trot], [192, -trot], [162, -trot], [196, trot]]) {
-        limb([[hip, ground - 34], [hip + step, ground - 5]], 10, colors.paper);
+      for (const [hip, step] of [
+        [158, trot],
+        [192, -trot],
+        [162, -trot],
+        [196, trot],
+      ]) {
+        limb(
+          [
+            [hip, ground - 34],
+            [hip + step, ground - 5],
+          ],
+          10,
+          colors.paper,
+        );
       }
       ctx.beginPath();
       ctx.moveTo(152, ground - 46);
@@ -297,13 +309,15 @@ const channels = (hex: string) => {
 };
 function mix(a: string, b: string, amount: number) {
   const to = channels(b);
-  return `rgb(${channels(a).map((value, i) => Math.round(value + (to[i] - value) * amount)).join(" ")})`;
+  return `rgb(${channels(a)
+    .map((value, i) => Math.round(value + (to[i] - value) * amount))
+    .join(" ")})`;
 }
 
 const MARGIN = 170;
 const SHADES = 6;
 
-function createCrowd(ctx: CanvasRenderingContext2D) {
+export function createCrowd(ctx: CanvasRenderingContext2D) {
   const shapes = createShapes();
   let people: Person[] = [];
   let shades: Colors[] = [];
