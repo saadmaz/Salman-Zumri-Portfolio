@@ -14,14 +14,17 @@ export type Figure = {
 };
 
 const COLORS = {
-  cloth: "#26262a",
-  clothLight: "#35353b",
-  skin: "#c98f68",
-  hair: "#17120f",
+  suit: "#6f7a86",
+  lapel: "#5f6a76",
+  shirt: "#f4f6f9",
+  tie: "#1d3c8c",
+  skin: "#94583a",
+  beard: "#2c1a13",
+  hair: "#100d0d",
+  frame: "#0b0b0d",
   shoe: "#c8ff2e",
   sole: "#f4f4ee",
-  lens: "#08080a",
-  lip: "#8f5443",
+  lip: "#b0685a",
 };
 
 const material = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -40,89 +43,180 @@ function add(
   return mesh;
 }
 
+const { smoothstep } = THREE.MathUtils;
+
+/** Jacket outline as [radius, height], turned around the y axis and flattened to DEPTH. */
+const JACKET = new THREE.SplineCurve(
+  [
+    [0, -0.08], [0.19, -0.08], [0.212, -0.06], [0.205, 0.05], [0.202, 0.15], [0.222, 0.32],
+    [0.208, 0.45], [0.15, 0.545], [0.08, 0.58], [0, 0.585],
+  ].map(([x, y]) => new THREE.Vector2(x, y)),
+)
+  .getPoints(60)
+  .map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
+const DEPTH = 0.74;
+
+function jacketFront(x: number, y: number) {
+  const i = Math.max(1, JACKET.findIndex((p, n) => n > 12 && p.y >= y));
+  const [low, high] = [JACKET[i - 1], JACKET[i]];
+  const radius = THREE.MathUtils.mapLinear(y, low.y, high.y, low.x, high.x);
+  return DEPTH * Math.sqrt(Math.max(0, radius * radius - x * x));
+}
+
+/** Cloth lying on the chest between two edges, each given as x for a height. `lift` keeps layers apart. */
+function chestPatch(from: number, to: number, left: (y: number) => number, right: (y: number) => number, lift: number) {
+  const geometry = new THREE.PlaneGeometry(1, 1, 10, 28);
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const y = THREE.MathUtils.lerp(from, to, position.getY(i) + 0.5);
+    const x = THREE.MathUtils.lerp(left(y), right(y), position.getX(i) + 0.5);
+    position.setXYZ(i, x, y, jacketFront(x, y) + lift);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Short beard and moustache, painted into vertex colours. Coordinates are relative to the head group. */
+function paintBeard(geometry: THREE.BufferGeometry, offset: THREE.Vector3, scale: THREE.Vector3) {
+  const position = geometry.attributes.position;
+  const skin = new THREE.Color(COLORS.skin);
+  const beard = new THREE.Color(COLORS.beard);
+  const colors = new Float32Array(position.count * 3);
+  const point = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).multiply(scale).add(offset);
+    const side = Math.abs(point.x);
+    const edge = 0.101 + 0.066 * smoothstep(side, 0.062, 0.114);
+    const jaw = (1 - smoothstep(point.y, edge - 0.012, edge + 0.01)) * smoothstep(point.z, -0.045, -0.015);
+    const moustache =
+      smoothstep(point.y, 0.134, 0.139) * (1 - smoothstep(point.y, 0.147, 0.153)) *
+      (1 - smoothstep(side, 0.03, 0.042)) * smoothstep(point.z, 0.05, 0.08);
+    skin.clone().lerp(beard, Math.max(jaw * 0.74, moustache * 0.6)).toArray(colors, i * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/** Short sides with a fuller, side-swept top: a unit sphere pushed out where hair grows and tucked under the skin elsewhere. */
+function hairGeometry() {
+  const geometry = new THREE.SphereGeometry(1, 160, 120);
+  const position = geometry.attributes.position;
+  const p = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i);
+    const hairline = p.z > 0 ? 0.64 * smoothstep(p.z, 0.2, 0.62) : -0.5 * smoothstep(-p.z, 0, 0.6);
+    const grows = smoothstep(p.y, hairline - 0.03, hairline + 0.07);
+    const top = smoothstep(p.y, 0.42, 0.85);
+    const quiff = smoothstep(p.z, -0.1, 0.65) * smoothstep(p.y, 0.5, 0.75);
+    const strands = Math.sin(p.x * 26 + p.z * 13 + Math.sin(p.z * 9) * 1.2) * 0.016 * (top + quiff * 0.6);
+    const thickness = 0.035 + top * 0.19 + quiff * (0.16 + p.x * 0.12) + strands;
+    p.multiplyScalar(0.95 + grows * (0.05 + thickness));
+    position.setXYZ(i, p.x, p.y, p.z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function roundedRect(path: THREE.Path, w: number, h: number, r: number) {
+  path.moveTo(-w / 2 + r, -h / 2);
+  path.lineTo(w / 2 - r, -h / 2).quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  path.lineTo(w / 2, h / 2 - r).quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  path.lineTo(-w / 2 + r, h / 2).quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  path.lineTo(-w / 2, -h / 2 + r).quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+}
+
+function glassesRim() {
+  const rim = new THREE.Shape();
+  roundedRect(rim, 0.096, 0.07, 0.02);
+  const hole = new THREE.Path();
+  roundedRect(hole, 0.08, 0.055, 0.016);
+  rim.holes.push(hole);
+  return new THREE.ExtrudeGeometry(rim, { depth: 0.008, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2 });
+}
+
 /**
- * A stylised character built from primitives, about 1.85 units tall with its feet at y = 0.
+ * A cartoon Salman built from primitives, about 1.85 units tall with its feet at y = 0.
  * Limbs hang along -y. Negative x rotation swings one forward, knees bend with positive x
  * and elbows with negative x.
  */
 export function createFigure({ cup = false } = {}): Figure {
-  const cloth = material(COLORS.cloth, 0.95);
-  const trim = material(COLORS.clothLight, 0.95);
+  const suit = material(COLORS.suit, 0.9);
+  const lapel = material(COLORS.lapel, 0.9);
+  const shirt = material(COLORS.shirt, 0.8);
+  const tie = material(COLORS.tie, 0.5);
   const skin = material(COLORS.skin, 0.6);
-  const hair = material(COLORS.hair, 0.9);
+  const face = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
+  const hair = material(COLORS.hair, 0.55);
+  const frame = material(COLORS.frame, 0.25);
   const shoe = material(COLORS.shoe, 0.55);
   const sole = material(COLORS.sole, 0.7);
-  const lens = material(COLORS.lens, 0.12);
   const lip = material(COLORS.lip, 0.7);
 
   const root = new THREE.Group();
 
-  // Hoodie
+  // Jacket, shirt and tie
   const torso = new THREE.Group();
   torso.position.y = 0.88;
   root.add(torso);
-  const profile = [
-    [0, -0.05], [0.18, -0.05], [0.205, -0.02], [0.205, 0.03], [0.235, 0.07], [0.24, 0.2],
-    [0.232, 0.36], [0.205, 0.47], [0.15, 0.545], [0.08, 0.58], [0, 0.585],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const smooth = new THREE.SplineCurve(profile).getPoints(48).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
-  add(torso, new THREE.LatheGeometry(smooth, 48), cloth, [0, 0, 0], [1, 1, 0.74]);
-  add(torso, new RoundedBoxGeometry(0.27, 0.15, 0.06, 4, 0.03), trim, [0, 0.13, 0.155]);
-  const hood = add(torso, new THREE.TorusGeometry(0.108, 0.05, 16, 40), trim, [0, 0.56, -0.012], [1.08, 1, 1]);
-  hood.rotation.x = Math.PI / 2 + 0.28;
-  for (const x of [-0.045, 0.045]) {
-    const cord = add(torso, new THREE.CapsuleGeometry(0.007, 0.13, 4, 8), sole, [x, 0.44, 0.168]);
-    cord.rotation.x = -0.16;
-  }
+  add(torso, new THREE.LatheGeometry(JACKET, 48), suit, [0, 0, 0], [1, 1, DEPTH]);
+  const opening = (y: number) => 0.078 * smoothstep(y, 0.12, 0.6) + (y - 0.2) * 0.06;
+  const lapelWidth = (y: number) => 0.058 * smoothstep(y, 0.19, 0.4) * (1 - 0.45 * smoothstep(y, 0.46, 0.56));
+  const tieWidth = (y: number) => THREE.MathUtils.mapLinear(y, 0.2, 0.52, 0.031, 0.014);
+  add(torso, chestPatch(0.2, 0.565, (y) => -opening(y), opening, 0.003), shirt);
+  add(torso, chestPatch(0.2, 0.52, (y) => -Math.min(tieWidth(y), opening(y)), (y) => Math.min(tieWidth(y), opening(y)), 0.008), tie);
+  add(torso, new THREE.SphereGeometry(0.02, 20, 16), tie, [0, 0.53, jacketFront(0, 0.53) + 0.004], [1, 0.9, 0.7]);
+  add(torso, chestPatch(0.19, 0.555, opening, (y) => opening(y) + lapelWidth(y), 0.012), lapel);
+  add(torso, chestPatch(0.19, 0.555, (y) => -opening(y) - lapelWidth(y), (y) => -opening(y), 0.012), lapel);
+  add(torso, chestPatch(0.345, 0.357, () => 0.115, () => 0.17, 0.006), lapel);
+  for (const y of [0.165, 0.08]) add(torso, new THREE.SphereGeometry(0.01, 12, 8), frame, [0, y, jacketFront(0, y)], [1, 1, 0.5]);
+  const collar = add(torso, new THREE.TorusGeometry(0.064, 0.013, 16, 40), shirt, [0, 0.585, 0]);
+  collar.rotation.x = Math.PI / 2 + 0.2;
 
   // Head
   const head = new THREE.Group();
   head.position.y = 0.6;
   torso.add(head);
+  const skull = { offset: new THREE.Vector3(0, 0.185, 0), scale: new THREE.Vector3(0.12, 0.146, 0.127) };
+  const jaw = { offset: new THREE.Vector3(0, 0.108, 0.022), scale: new THREE.Vector3(0.085, 0.07, 0.083) };
   add(head, new THREE.CylinderGeometry(0.055, 0.062, 0.14, 24), skin, [0, 0.02, 0]);
-  add(head, new THREE.SphereGeometry(0.13, 48, 32), skin, [0, 0.185, 0], [0.92, 1.12, 0.98]);
-  add(head, new THREE.SphereGeometry(0.085, 32, 24), skin, [0, 0.108, 0.022], [0.98, 0.8, 0.95]);
-  add(head, new THREE.SphereGeometry(0.02, 16, 12), skin, [0, 0.168, 0.133], [0.85, 1.25, 1]);
-  const mouth = add(head, new THREE.TorusGeometry(0.026, 0.0055, 8, 20, Math.PI * 0.8), lip, [0, 0.125, 0.112]);
-  mouth.rotation.z = Math.PI * 1.1;
+  for (const { offset, scale } of [skull, jaw]) {
+    add(head, paintBeard(new THREE.SphereGeometry(1, 128, 96), offset, scale), face, offset.toArray(), scale.toArray());
+  }
+  add(head, hairGeometry(), hair, skull.offset.toArray(), skull.scale.toArray());
+  add(head, new THREE.SphereGeometry(0.02, 16, 12), skin, [0, 0.168, 0.131], [0.95, 1.2, 1]);
+  const mouth = add(head, new THREE.TorusGeometry(0.031, 0.0055, 8, 24, Math.PI * 0.6), lip, [0, 0.149, 0.1155]);
+  mouth.rotation.z = Math.PI * 1.2;
+
+  const rim = glassesRim();
+  const white = material("#f6f3ee", 0.4);
   for (const side of [-1, 1]) {
     add(head, new THREE.SphereGeometry(0.026, 16, 12), skin, [side * 0.121, 0.175, -0.005], [0.5, 1.2, 0.85]);
-    const glass = add(head, new RoundedBoxGeometry(0.092, 0.054, 0.024, 4, 0.012), lens, [side * 0.052, 0.198, 0.12]);
-    glass.rotation.y = side * 0.24;
-    add(head, new THREE.BoxGeometry(0.008, 0.012, 0.12), lens, [side * 0.117, 0.204, 0.055]);
+    add(head, new THREE.SphereGeometry(0.017, 20, 16), white, [side * 0.047, 0.194, 0.106], [1.15, 0.72, 0.7]);
+    add(head, new THREE.SphereGeometry(0.0085, 16, 12), frame, [side * 0.046, 0.194, 0.1165], [1, 1, 0.5]);
+    const glass = add(head, rim, frame, [side * 0.053, 0.194, 0.128]);
+    glass.rotation.y = side * 0.16;
+    add(head, new THREE.BoxGeometry(0.006, 0.01, 0.13), frame, [side * 0.112, 0.206, 0.06]);
+    const brow = add(head, new THREE.CapsuleGeometry(0.0055, 0.04, 6, 12), hair, [side * 0.05, 0.238, 0.114]);
+    brow.rotation.set(0, side * 0.35, Math.PI / 2 + side * 0.08);
   }
-  add(head, new THREE.BoxGeometry(0.03, 0.01, 0.012), lens, [0, 0.21, 0.13]);
-
-  // Curls: points spread evenly over the crown, skipping the face.
-  const curl = new THREE.IcosahedronGeometry(0.04, 3);
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  const count = 150;
-  for (let i = 0; i < count; i++) {
-    const y = 1 - (i / count) * 1.35;
-    const ring = Math.sqrt(1 - y * y);
-    const x = Math.cos(i * golden) * ring;
-    const z = Math.sin(i * golden) * ring;
-    if (y < 0.55 && z > -0.1 + y * 0.35) continue;
-    const s = 0.8 + ((i * 7) % 5) * 0.1;
-    add(head, curl, hair, [x * 0.127, 0.2 + y * 0.137, z * 0.13 - 0.004], [s, s, s]);
-  }
+  add(head, new THREE.BoxGeometry(0.02, 0.008, 0.008), frame, [0, 0.203, 0.136]);
 
   const limb = (parent: THREE.Object3D, x: number, y: number, radius: number, upper: number, lower: number): Limb => {
     const group = new THREE.Group();
     group.position.set(x, y, 0);
     parent.add(group);
-    add(group, new THREE.CapsuleGeometry(radius, upper, 8, 24), cloth, [0, -upper / 2, 0]);
+    add(group, new THREE.CapsuleGeometry(radius, upper, 8, 24), suit, [0, -upper / 2, 0]);
     const joint = new THREE.Group();
     joint.position.y = -upper;
     group.add(joint);
-    add(joint, new THREE.CapsuleGeometry(radius * 0.92, lower, 8, 24), cloth, [0, -lower / 2, 0]);
+    add(joint, new THREE.CapsuleGeometry(radius * 0.92, lower, 8, 24), suit, [0, -lower / 2, 0]);
     return { root: group, joint };
   };
 
   const arm = (side: number) => {
     const result = limb(torso, side * 0.205, 0.45, 0.078, 0.24, 0.17);
     result.root.rotation.z = side * 0.14;
-    const cuff = add(result.joint, new THREE.TorusGeometry(0.05, 0.02, 12, 24), trim, [0, -0.225, 0]);
+    const cuff = add(result.joint, new THREE.TorusGeometry(0.046, 0.014, 12, 24), shirt, [0, -0.232, 0]);
     cuff.rotation.x = Math.PI / 2;
     add(result.joint, new THREE.SphereGeometry(0.05, 24, 16), skin, [0, -0.275, 0.004], [0.8, 1.15, 0.95]);
     return result;
@@ -130,7 +224,6 @@ export function createFigure({ cup = false } = {}): Figure {
 
   const leg = (side: number) => {
     const result = limb(root, side * 0.102, 0.86, 0.106, 0.36, 0.31);
-    add(result.root, new RoundedBoxGeometry(0.05, 0.15, 0.13, 3, 0.02), trim, [side * 0.09, -0.27, 0]);
     add(result.joint, new THREE.SphereGeometry(0.1, 32, 20), shoe, [0, -0.425, 0.055], [0.78, 0.62, 1.45]);
     add(result.joint, new RoundedBoxGeometry(0.165, 0.045, 0.31, 4, 0.022), sole, [0, -0.475, 0.055]);
     return result;
