@@ -5,7 +5,10 @@ import { site } from "@/data/site";
 import { prefersReducedMotion } from "@/lib/scroll";
 
 const PATH = "M-120 92C160 60 330 215 620 228S1010 150 1240 208S1560 300 1760 290";
-const unit = site.ribbon.map((word) => `${word} • `).join("").toUpperCase();
+const unit = site.ribbon
+  .map((word) => `${word} • `)
+  .join("")
+  .toUpperCase();
 const REPEAT = 5;
 
 export function Ribbon() {
@@ -33,7 +36,9 @@ export function Ribbon() {
     <svg className="ribbon" viewBox="0 0 1600 380" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <path id="ribbon-path" d={PATH} fill="none" stroke="var(--ink)" strokeWidth="50" />
       <text dy="9" className="ribbon-text">
-        <textPath ref={text} href="#ribbon-path">{unit.repeat(REPEAT)}</textPath>
+        <textPath ref={text} href="#ribbon-path">
+          {unit.repeat(REPEAT)}
+        </textPath>
       </text>
     </svg>
   );

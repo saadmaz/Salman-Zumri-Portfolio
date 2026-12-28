@@ -44,12 +44,16 @@ export function Header() {
             <RollText>{label}</RollText>
           </a>
         ))}
-        <a href="#contact" className="phone-only" onClick={follow}>Contact</a>
+        <a href="#contact" className="phone-only" onClick={follow}>
+          Contact
+        </a>
       </nav>
       <ThemeToggle />
       <a href="#contact" className="pill header-contact roll-host" onClick={follow}>
         <RollText>Contact</RollText>
-        <span className="pill-dot" aria-hidden>↓</span>
+        <span className="pill-dot" aria-hidden>
+          ↓
+        </span>
       </a>
       <button
         type="button"
@@ -59,7 +63,8 @@ export function Header() {
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen(!open)}
       >
-        <i /><i />
+        <i />
+        <i />
       </button>
     </header>
   );

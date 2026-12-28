@@ -36,20 +36,43 @@ export function ProjectPage({ project, next, index, total }: Props) {
     <div className="project" style={{ "--c1": colors[0], "--c2": colors[1], "--c3": colors[2] } as React.CSSProperties}>
       <div className="project-backdrop" aria-hidden />
       <header className="project-header">
-        <Link href="/" className="project-brand wide"><Logo /> {site.firstName} {site.lastName}</Link>
-        <Link href="/#work" className="pill pill-lime roll-host">← <RollText>All work</RollText></Link>
+        <Link href="/" className="project-brand wide">
+          <Logo /> {site.firstName} {site.lastName}
+        </Link>
+        <Link href="/#work" className="pill pill-lime roll-host">
+          ← <RollText>All work</RollText>
+        </Link>
       </header>
 
       <main>
         <section className="project-hero">
-          <Image src={project.cover} alt={`${project.name} preview`} width={1600} height={1000} sizes="(max-width: 820px) 86vw, 34vw" priority />
+          <Image
+            src={project.cover}
+            alt={`${project.name} preview`}
+            width={1600}
+            height={1000}
+            sizes="(max-width: 820px) 86vw, 34vw"
+            priority
+          />
           <h1 className="wide">{project.name}</h1>
           <div className="project-facts">
-            <span className="caps">Project {pad(index + 1)} / {pad(total)}<br />{project.stack.join("  /  ")}</span>
+            <span className="caps">
+              Project {pad(index + 1)} / {pad(total)}
+              <br />
+              {project.stack.join("  /  ")}
+            </span>
             <p>{project.blurb}</p>
             <div className="row">
-              {project.github && <a href={project.github} className="pill pill-white roll-host" target="_blank" rel="noreferrer"><RollText>GitHub</RollText> ↗</a>}
-              {project.live && <a href={project.live} className="pill pill-white roll-host" target="_blank" rel="noreferrer"><RollText>Live site</RollText> ↗</a>}
+              {project.github && (
+                <a href={project.github} className="pill pill-white roll-host" target="_blank" rel="noreferrer">
+                  <RollText>GitHub</RollText> ↗
+                </a>
+              )}
+              {project.live && (
+                <a href={project.live} className="pill pill-white roll-host" target="_blank" rel="noreferrer">
+                  <RollText>Live site</RollText> ↗
+                </a>
+              )}
             </div>
           </div>
         </section>
@@ -57,7 +80,9 @@ export function ProjectPage({ project, next, index, total }: Props) {
         <section className="project-summary">
           <p ref={summary} className="wide">
             {words.map((word, i) => (
-              <span key={i} style={{ "--i": i } as React.CSSProperties}>{word} </span>
+              <span key={i} style={{ "--i": i } as React.CSSProperties}>
+                {word}{" "}
+              </span>
             ))}
           </p>
         </section>
@@ -67,7 +92,9 @@ export function ProjectPage({ project, next, index, total }: Props) {
             <ol>
               {features.map(({ title, text }, i) => (
                 <li key={title} data-state={i === active ? "active" : i < active ? "past" : "next"}>
-                  <span className="project-number wide" aria-hidden>{i + 1}</span>
+                  <span className="project-number wide" aria-hidden>
+                    {i + 1}
+                  </span>
                   <h2 className="wide">{title}</h2>
                   <p>{text}</p>
                 </li>

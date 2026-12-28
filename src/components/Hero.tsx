@@ -8,7 +8,9 @@ export function Hero() {
   return (
     <section id="top" className="hero">
       <p className="hero-tagline wide">
-        {site.tagline.map((line) => <span key={line}>{line}</span>)}
+        {site.tagline.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
       </p>
       <h1 className="hero-name wide">
         <span>{site.firstName}</span> <span>{site.lastName}</span>
@@ -17,7 +19,14 @@ export function Hero() {
       <div className="hero-figure">
         {site.portrait ? (
           <PointerTilt className="hero-photo">
-            <Image src={site.portrait} alt={`${site.firstName} ${site.lastName}`} width={1024} height={1024} sizes="(max-width: 820px) 118vw, 76vh" preload />
+            <Image
+              src={site.portrait}
+              alt={`${site.firstName} ${site.lastName}`}
+              width={1024}
+              height={1024}
+              sizes="(max-width: 820px) 118vw, 76vh"
+              preload
+            />
           </PointerTilt>
         ) : (
           <HeroFigure />
@@ -29,7 +38,9 @@ export function Hero() {
         </defs>
         <g className="spin">
           <text>
-            <textPath href="#badge-ring" textLength="290">{site.badge.toUpperCase()}</textPath>
+            <textPath href="#badge-ring" textLength="290">
+              {site.badge.toUpperCase()}
+            </textPath>
           </text>
         </g>
         <path d="M60 53v14M53 60h14" stroke="currentColor" strokeWidth="2" />

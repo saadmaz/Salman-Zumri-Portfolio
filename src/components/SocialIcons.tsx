@@ -15,7 +15,12 @@ function extrude(path: string) {
   );
   const shapes = paths.flatMap((p) => SVGLoader.createShapes(p));
   const geometry = new THREE.ExtrudeGeometry(shapes, {
-    depth: DEPTH, bevelEnabled: true, bevelSize: 0.22, bevelThickness: 0.3, bevelSegments: 3, curveSegments: 20,
+    depth: DEPTH,
+    bevelEnabled: true,
+    bevelSize: 0.22,
+    bevelThickness: 0.3,
+    bevelSegments: 3,
+    curveSegments: 20,
   });
   geometry.translate(-12, -12, -DEPTH / 2);
   // SVG's y axis points down. Rotating (not mirroring) keeps face normals valid.

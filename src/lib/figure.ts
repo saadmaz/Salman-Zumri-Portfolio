@@ -57,7 +57,13 @@ function createGlasses() {
   const glasses = new THREE.Group();
   const shape = roundedRect(new THREE.Shape(), 0.059, 0.041, 0.011);
   shape.holes.push(roundedRect(new THREE.Path(), 0.052, 0.034, 0.009));
-  const rim = new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, bevelSegments: 2 });
+  const rim = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.004,
+    bevelEnabled: true,
+    bevelSize: 0.0006,
+    bevelThickness: 0.0006,
+    bevelSegments: 2,
+  });
   for (const side of [-1, 1]) {
     const front = new THREE.Mesh(rim, material);
     front.position.set(side * 0.0355, 0.097, 0.11);
@@ -120,7 +126,9 @@ function createHair() {
     const front = smoothstep(p.z, 0, 0.7) * smoothstep(above, 0.0, 0.03);
     const clumps = Math.sin(p.x * 21 + Math.sin(p.z * 5) * 1.4) + 0.6 * Math.sin(p.x * 47 + p.z * 6);
     const volume = 0.05 + top * 0.1 + front * (0.12 + p.x * 0.07) + clumps * 0.011 * smoothstep(p.y, 0.3, 0.7);
-    p.multiplyScalar(0.8 + grows * (0.2 + volume)).multiply(skull.radius).add(skull.center);
+    p.multiplyScalar(0.8 + grows * (0.2 + volume))
+      .multiply(skull.radius)
+      .add(skull.center);
     position.setXYZ(i, p.x, p.y, p.z);
   }
   geometry.computeVertexNormals();
@@ -133,8 +141,14 @@ function createHair() {
 
 function createCup() {
   const cup = new THREE.Group();
-  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.12, 24), new THREE.MeshStandardMaterial({ color: COLORS.cup, roughness: 0.7 }));
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.016, 24), new THREE.MeshStandardMaterial({ color: COLORS.lid, roughness: 0.5 }));
+  const paper = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.03, 0.12, 24),
+    new THREE.MeshStandardMaterial({ color: COLORS.cup, roughness: 0.7 }),
+  );
+  const lid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.043, 0.043, 0.016, 24),
+    new THREE.MeshStandardMaterial({ color: COLORS.lid, roughness: 0.5 }),
+  );
   lid.position.y = 0.066;
   cup.add(paper, lid);
   return cup;
