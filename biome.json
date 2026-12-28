@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!public", "!launching/public", "!package-lock.json", "!**/*.md", "!**/*.html"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 140 },
+  "css": { "formatter": { "enabled": false } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "a11y": { "noSvgWithoutTitle": "off", "useKeyWithClickEvents": "off", "useValidAnchor": "off" },
+      "complexity": { "noImportantStyles": "off" },
+      "performance": { "noDynamicNamespaceImportAccess": "off" },
+      "security": { "noDangerouslySetInnerHtml": "off" },
+      "style": { "noDescendingSpecificity": "off", "noNonNullAssertion": "off" },
+      "suspicious": { "noArrayIndexKey": "off", "noAssignInExpressions": "off", "useIterableCallbackReturn": "off" }
+    }
+  }
+}
