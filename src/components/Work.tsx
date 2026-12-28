@@ -42,13 +42,19 @@ export function Work() {
     <section id="work" ref={section} className="work" aria-label="Selected work" style={{ height: `${projects.length * 80 + 20}vh` }}>
       <div className="work-sticky">
         <div className="section-bar">
-          <h2 className="caps"><i className="dot" /> Selected work</h2>
-          <span className="wide">{pad(active + 1)} / {pad(projects.length)}</span>
+          <h2 className="caps">
+            <i className="dot" /> Selected work
+          </h2>
+          <span className="wide">
+            {pad(active + 1)} / {pad(projects.length)}
+          </span>
         </div>
 
         <Link href={`/work/${project.slug}`} className="work-stage" onPointerMove={moveHint} aria-label={`Open ${project.name}`}>
           <WorkRing position={position} />
-          <span ref={hint} className="work-hint" aria-hidden>Click to open <b>↗</b></span>
+          <span ref={hint} className="work-hint" aria-hidden>
+            Click to open <b>↗</b>
+          </span>
         </Link>
 
         <div className="work-info" key={project.slug}>
@@ -57,7 +63,9 @@ export function Work() {
             <h3 className="work-title wide">
               <span className="sr-only">{project.name}</span>
               {[...project.name].map((char, i) => (
-                <span key={i} aria-hidden style={{ "--i": i } as React.CSSProperties}><i>{char}</i></span>
+                <span key={i} aria-hidden style={{ "--i": i } as React.CSSProperties}>
+                  <i>{char}</i>
+                </span>
               ))}
             </h3>
           </div>
@@ -65,9 +73,19 @@ export function Work() {
             <p>{project.blurb}</p>
             <span className="muted caps">{project.stack.join("  /  ")}</span>
             <div className="row">
-              <Link href={`/work/${project.slug}`} className="pill roll-host"><RollText>View project</RollText> →</Link>
-              {project.github && <a href={project.github} className="pill roll-host" target="_blank" rel="noreferrer"><RollText>GitHub</RollText> ↗</a>}
-              {project.live && <a href={project.live} className="pill roll-host" target="_blank" rel="noreferrer"><RollText>Live site</RollText> ↗</a>}
+              <Link href={`/work/${project.slug}`} className="pill roll-host">
+                <RollText>View project</RollText> →
+              </Link>
+              {project.github && (
+                <a href={project.github} className="pill roll-host" target="_blank" rel="noreferrer">
+                  <RollText>GitHub</RollText> ↗
+                </a>
+              )}
+              {project.live && (
+                <a href={project.live} className="pill roll-host" target="_blank" rel="noreferrer">
+                  <RollText>Live site</RollText> ↗
+                </a>
+              )}
             </div>
           </div>
         </div>

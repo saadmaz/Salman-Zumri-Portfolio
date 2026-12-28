@@ -14,8 +14,17 @@ function readableInk(hex: string) {
 }
 
 function Glyph({ path, name }: { path: string | null; name: string }) {
-  if (!path) return <span className="skill-letter wide" aria-hidden>{name[0]}</span>;
-  return <svg viewBox="0 0 24 24" aria-hidden><path d={path} fill="currentColor" /></svg>;
+  if (!path)
+    return (
+      <span className="skill-letter wide" aria-hidden>
+        {name[0]}
+      </span>
+    );
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path d={path} fill="currentColor" />
+    </svg>
+  );
 }
 
 const cardStyle = ({ color }: SkillCard) => ({ background: color, color: readableInk(color) });
@@ -38,10 +47,14 @@ export function Skills({ skills }: { skills: SkillCard[] }) {
           <span className="muted">({skills.length})</span>
         </div>
         <div className="shaft" aria-hidden>
-          {Array.from({ length: 9 }, (_, i) => <i key={i} />)}
+          {Array.from({ length: 9 }, (_, i) => (
+            <i key={i} />
+          ))}
         </div>
         <FallingFigure />
-        <button type="button" className="skills-all caps" onClick={open}>All skills <span aria-hidden>+</span></button>
+        <button type="button" className="skills-all caps" onClick={open}>
+          All skills <span aria-hidden>+</span>
+        </button>
       </div>
 
       <ul className="skills-cards">
@@ -64,17 +77,25 @@ export function Skills({ skills }: { skills: SkillCard[] }) {
         <div className="skills-panel">
           <div className="skills-filters">
             {groups.map((group) => (
-              <button key={group} type="button" aria-pressed={group === filter} onClick={() => setFilter(group)}>{group}</button>
+              <button key={group} type="button" aria-pressed={group === filter} onClick={() => setFilter(group)}>
+                {group}
+              </button>
             ))}
-            <button type="button" className="skills-close" aria-label="Close" onClick={() => dialog.current?.close()}>×</button>
+            <button type="button" className="skills-close" aria-label="Close" onClick={() => dialog.current?.close()}>
+              ×
+            </button>
           </div>
           <ul className="skills-grid">
-            {skills.filter((s) => filter === "All" || s.group === filter).map((skill) => (
-              <li key={skill.name}>
-                <span style={cardStyle(skill)}><Glyph {...skill} /></span>
-                {skill.name}
-              </li>
-            ))}
+            {skills
+              .filter((s) => filter === "All" || s.group === filter)
+              .map((skill) => (
+                <li key={skill.name}>
+                  <span style={cardStyle(skill)}>
+                    <Glyph {...skill} />
+                  </span>
+                  {skill.name}
+                </li>
+              ))}
           </ul>
         </div>
       </dialog>

@@ -103,5 +103,4 @@ export function useStage(ref: RefObject<HTMLCanvasElement | null>, setup: (stage
 }
 
 /** Frame-rate independent smoothing. */
-export const damp = (from: number, to: number, speed: number, delta: number) =>
-  THREE.MathUtils.damp(from, to, speed, delta);
+export const damp = (from: number, to: number, speed: number, delta: number) => THREE.MathUtils.damp(from, to, speed, delta);

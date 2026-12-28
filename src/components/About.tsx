@@ -12,7 +12,13 @@ export function About() {
       <div className="about-figure">
         {site.aboutPhoto ? (
           <PointerTilt className="about-photo">
-            <Image src={site.aboutPhoto} alt={`${site.firstName} ${site.lastName} holding two award trophies`} width={1120} height={1400} sizes="(max-width: 820px) 92vw, 400px" />
+            <Image
+              src={site.aboutPhoto}
+              alt={`${site.firstName} ${site.lastName} holding two award trophies`}
+              width={1120}
+              height={1400}
+              sizes="(max-width: 820px) 92vw, 400px"
+            />
           </PointerTilt>
         ) : (
           <AboutFigure />

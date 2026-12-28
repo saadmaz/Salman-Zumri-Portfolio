@@ -10,10 +10,13 @@ import sharp from "sharp";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const output = fileURLToPath(new URL("../../public/work/", import.meta.url));
-const chrome = process.env.CHROME_PATH ?? {
-  win32: "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-}[process.platform] ?? "google-chrome";
+const chrome =
+  process.env.CHROME_PATH ??
+  {
+    win32: "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  }[process.platform] ??
+  "google-chrome";
 
 const temp = await mkdtemp(join(tmpdir(), "covers-"));
 try {
@@ -21,10 +24,16 @@ try {
     const name = basename(file, ".html");
     const shot = join(temp, `${name}.png`);
     await promisify(execFile)(chrome, [
-      "--headless=new", "--hide-scrollbars", "--window-size=1600,1000",
-      `--user-data-dir=${join(temp, "profile")}`, `--screenshot=${shot}`, pathToFileURL(join(here, file)).href,
+      "--headless=new",
+      "--hide-scrollbars",
+      "--window-size=1600,1000",
+      `--user-data-dir=${join(temp, "profile")}`,
+      `--screenshot=${shot}`,
+      pathToFileURL(join(here, file)).href,
     ]);
-    await sharp(shot).webp({ quality: 88 }).toFile(join(output, `${name}.webp`));
+    await sharp(shot)
+      .webp({ quality: 88 })
+      .toFile(join(output, `${name}.webp`));
     console.log(`public/work/${name}.webp`);
   }
 } finally {

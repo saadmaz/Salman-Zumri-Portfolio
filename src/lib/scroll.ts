@@ -18,8 +18,7 @@ export const lockScroll = (locked: boolean) => {
   document.documentElement.style.overflow = locked ? "hidden" : "";
 };
 
-export const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 

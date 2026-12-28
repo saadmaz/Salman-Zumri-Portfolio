@@ -18,5 +18,9 @@ export function PointerTilt({ className, children }: { className: string; childr
     return () => window.removeEventListener("pointermove", onMove);
   }, []);
 
-  return <div ref={ref} className={className}>{children}</div>;
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
 }
